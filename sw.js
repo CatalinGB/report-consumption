@@ -1,5 +1,5 @@
 /* Report Consumption — service worker (PWA install + offline shell). */
-var CACHE = "report-consumption-v14";
+var CACHE = "report-consumption-v15";
 var ASSETS = [
   "./", "./index.html", "./admin.html",
   "./css/app.css",

@@ -322,6 +322,46 @@ button.danger {
   margin-bottom: 16px;
 }
 
+.meter > summary.meter__head {
+  margin-bottom: 0;
+  cursor: pointer;
+  list-style: none;
+  border-radius: 10px;
+}
+.meter > summary.meter__head::-webkit-details-marker { display: none; }
+.meter[open] > summary.meter__head { margin-bottom: 16px; }
+.meter > summary.meter__head:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 4px;
+}
+.meter__title {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+.meter__name {
+  font-size: 1.15rem;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.meter__summary-hint {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+.meter__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
+.meter__chevron {
+  color: var(--muted);
+  font-size: 1rem;
+  line-height: 1;
+  transition: transform 0.15s ease;
+}
+.meter[open] > summary.meter__head .meter__chevron { transform: rotate(180deg); }
+
 .meter__provider {
   color: var(--muted);
   font-size: 0.9rem;

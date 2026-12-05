@@ -30,6 +30,7 @@
   var drafts = {};
   var photoDrafts = {};
   var selectedPeriods = {};
+  var cardOpen = {};
   var connected = false;
   var client = null;
   var flushing = false;
@@ -470,6 +471,13 @@
       '<button class="ghost photo-remove" type="button">' + RC.t("photo_remove") + '</button>';
   }
 
+  function cardIsOpen(meter, state) {
+    // Only the upcoming current-month card starts collapsed. Once the window
+    // opens, the card starts expanded; a manual toggle is remembered per meter.
+    if (Object.prototype.hasOwnProperty.call(cardOpen, meter.id)) return cardOpen[meter.id];
+    return state.state !== "upcoming";
+  }
+
   function meterCard(meter) {
     var state = periodStateFor(meter);
     var baseline = latestForDisplay(meter, state);
@@ -509,14 +517,23 @@
           return '<option value="' + RC.escape(choice.period) + '"' + (choice.period === state.period ? ' selected' : '') + '>' + RC.escape(label) + '</option>';
         }).join("") + '</select></label>'
       : "";
+    var summaryHint = state.state === "upcoming"
+      ? RC.t("window_not_open").replace(/[.!]+$/, "") +
+        (state.opensAt ? " · " + fmtDateTime(state.opensAt) : "")
+      : "";
 
     return [
-      '<article class="meter" data-meter-id="' + RC.escape(meter.id) + '">',
-      '  <div class="meter__head">',
-      '    <div><h2>' + RC.escape(meter.name || meter.id) + '</h2>',
-      '      <div class="meter__provider">' + RC.escape(meter.provider || "") + '</div></div>',
-      badge(state),
-      '  </div>',
+      '<details class="meter"' + (cardIsOpen(meter, state) ? " open" : "") + ' data-meter-id="' + RC.escape(meter.id) + '">',
+      '  <summary class="meter__head">',
+      '    <span class="meter__title">',
+      '      <span class="meter__name" role="heading" aria-level="2">' + RC.escape(meter.name || meter.id) + '</span>',
+      '      <span class="meter__provider">' + RC.escape(meter.provider || "") + '</span>',
+      summaryHint ? '      <span class="meter__summary-hint">' + RC.escape(summaryHint) + '</span>' : "",
+      '    </span>',
+      '    <span class="meter__toggle">' + badge(state),
+      '      <span class="meter__chevron" aria-hidden="true">⌄</span></span>',
+      '  </summary>',
+      '  <div class="meter__body">',
       '  <div class="meter__grid">',
       '    <div class="stat"><div class="stat__label">' + RC.t("last_index") + '</div>',
       '      <div class="stat__value">' + (baseline ? fmt(baseline.index, meter) : RC.t("no_baseline")) + '</div>',
@@ -551,7 +568,8 @@
           '  </div>'
         ].join(""),
       '  <details class="history"><summary>' + RC.t("history") + '</summary>' + historyHtml(meter) + '</details>',
-      '</article>'
+      '  </div>',
+      '</details>'
     ].join("");
   }
 
@@ -588,11 +606,16 @@
     visible.forEach(function (meter) { updateCard(meter); });
     if (focusMeterId) {
       var restored = findCard(focusMeterId);
-      var restoredInput = restored && restored.querySelector(".index-input");
-      if (restoredInput) {
-        restoredInput.focus();
-        if (focusStart !== null && restoredInput.setSelectionRange) {
-          try { restoredInput.setSelectionRange(focusStart, focusEnd); } catch (err) { /* number input */ }
+      if (restored && restored.tagName === "DETAILS" && !restored.open) {
+        var restoredSummary = restored.querySelector(":scope > summary");
+        if (restoredSummary) restoredSummary.focus();
+      } else {
+        var restoredInput = restored && restored.querySelector(".index-input");
+        if (restoredInput) {
+          restoredInput.focus();
+          if (focusStart !== null && restoredInput.setSelectionRange) {
+            try { restoredInput.setSelectionRange(focusStart, focusEnd); } catch (err) { /* number input */ }
+          }
         }
       }
     }
@@ -1001,6 +1024,13 @@
     if (!card) return;
     var meter = meterById(card.dataset.meterId);
     if (!meter) return;
+    var summary = target.closest("summary");
+    if (summary && summary.parentNode === card) {
+      // The browser toggles the details after this handler; remember the
+      // user's choice so a later render does not reset it.
+      setTimeout(function () { cardOpen[meter.id] = card.open; }, 0);
+      return;
+    }
     if (target.classList.contains("submit")) {
       onSubmit(meter);
       return;
