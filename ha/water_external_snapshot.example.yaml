@@ -1,0 +1,116 @@
+# External water meter monthly snapshot — example only.
+#
+# Use only for a meter with reading_mode: external. It publishes a SILENT
+# submission from the provider/source index on the 1st/2nd, for the period that
+# opened on the 28th. `silent: true` and `external` make company preflight skip
+# it; it never proposes or sends anything.
+#
+# Replace water-a, the source entity and the installation with private values.
+# Never commit the live source entity id, contract data or readings.
+#
+# The retained pointer is a normal v1 submission: index, previous_index and
+# delta are numbers. A reset marker (period: "reset") and missing attributes
+# are not a previous reading; the automation falls back to the meter baseline.
+
+alias: "Meters — water external monthly snapshot (example)"
+description: >-
+  Publishes a silent monthly submission for an external water meter from its
+  source index on the 1st/2nd, for the period that opened on the 28th.
+triggers:
+  - trigger: time
+    at: "10:00:00"
+  - trigger: time
+    at: "18:00:00"
+conditions:
+  - condition: template
+    value_template: "{{ now().day in [1, 2] }}"
+  - condition: template
+    value_template: "{{ has_value('sensor.provider_a_water_index') }}"
+  - condition: template
+    value_template: >-
+      {% set period = (now().replace(day=1) - timedelta(days=1)).strftime('%Y-%m') %}
+      {% set idx = states('sensor.provider_a_water_index') | float(-1) %}
+      {{ states('sensor.submission_water_a') != period or
+         (state_attr('sensor.submission_water_a', 'index') | float(-2)) != idx }}
+actions:
+  - variables:
+      meter_id: water-a
+      source_entity: sensor.provider_a_water_index
+      source_index: "{{ states(source_entity) | float(0) | round(3) }}"
+      period: "{{ (now().replace(day=1) - timedelta(days=1)).strftime('%Y-%m') }}"
+      installation: "{{ state_attr('sensor.meters_config', 'installation') or 'casa' }}"
+      meter: >-
+        {{ (state_attr('sensor.meters_config', 'meters') or [])
+           | select('mapping') | selectattr('id', 'equalto', meter_id) | list | first }}
+      house_id: "{{ (meter.get('house_id') or '') if meter is mapping else '' }}"
+      baseline_config: "{{ meter.get('baseline') if meter is mapping else none }}"
+      baseline_config_index: >-
+        {{ baseline_config.get('index') if baseline_config is mapping else none }}
+      baseline_config_at: >-
+        {{ baseline_config.get('at') if baseline_config is mapping else none }}
+      last_period: "{{ states('sensor.submission_water_a') }}"
+      last_index: "{{ state_attr('sensor.submission_water_a', 'index') }}"
+      last_at: "{{ state_attr('sensor.submission_water_a', 'submitted_at') }}"
+      # A reset marker, a missing attribute (legacy "None" string) or an empty
+      # value is not a previous submission.
+      last_valid: >-
+        {{ last_period not in ['unknown', 'unavailable', 'none', 'None', 'reset', '']
+           and (last_index | float(none)) is not none }}
+      baseline_index: >-
+        {{ last_index | float(0) if last_valid | bool else baseline_config_index }}
+      baseline_at: >-
+        {{ last_at if last_valid | bool else baseline_config_at }}
+      has_baseline: >-
+        {{ (last_valid | bool) or
+           ((baseline_config_index | float(none)) is not none) }}
+      delta: >-
+        {{ (source_index | float(0)) - (baseline_index | float(0))
+           if has_baseline | bool else none }}
+      submission: >-
+        {{ {'v': 1, 'id': 'auto-water-' ~ (now().timestamp() | int),
+            'installation': installation, 'house_id': house_id,
+            'meter_id': meter_id, 'period': period,
+            'index': source_index | float(0),
+            'previous_index': (baseline_index | float(0) if has_baseline | bool else none),
+            'previous_at': (baseline_at if (has_baseline | bool) and
+                            baseline_at not in [none, '', 'None', 'none'] else none),
+            'previous_period': (last_period if last_valid | bool else none),
+            'delta': (delta | float(0) if has_baseline | bool else none),
+            'submitted_at': now().isoformat(),
+            'submitted_by': 'company_submitter', 'range_state': 'unknown',
+            'photo': false, 'late': false, 'corrected': (last_period == period),
+            'reset': false, 'silent': true,
+            'client': {'tz': 'Europe/Bucharest', 'ua': 'ha-external-snapshot'}}
+           | tojson }}
+  # A missing meter must not overwrite last/<meter> with a submission for an
+  # unknown id; company preflight would then see a meter that is not configured.
+  - condition: template
+    value_template: "{{ meter is mapping }}"
+  - if:
+      - condition: template
+        value_template: >-
+          {{ has_baseline | bool and
+             (source_index | float(0)) < (baseline_index | float(0)) }}
+    then:
+      - action: script.notify_admin
+        continue_on_error: true
+        data:
+          title: "Citire externă apă — index scăzut"
+          message: >-
+            Indexul sursei externe ({{ source_index }} m³) este sub indexul de
+            referință ({{ baseline_index }} m³) pentru {{ period }}. Nu am
+            publicat nimic; verifică contorul.
+      - stop: "external index below baseline — not publishing a reset"
+  - action: mqtt.publish
+    data:
+      topic: "meters/{{ installation }}/submission/{{ meter_id }}/{{ period }}"
+      payload: "{{ submission }}"
+      qos: 1
+      retain: true
+  - action: mqtt.publish
+    data:
+      topic: "meters/{{ installation }}/last/{{ meter_id }}"
+      payload: "{{ submission }}"
+      qos: 1
+      retain: true
+mode: single

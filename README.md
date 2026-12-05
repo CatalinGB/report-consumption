@@ -22,7 +22,10 @@ No backend. No database. The page never reads Home Assistant at runtime.
 - **Admin dashboard** — `kalio-contoare/contoare` shows the current action list,
   every meter's window/submission/company/provider state, approve/suppress/reopen
   controls, system health and the full end-user guide
-  ([`docs/end-user-guide.md`](docs/end-user-guide.md)).
+  ([`docs/end-user-guide.md`](docs/end-user-guide.md)). Its sibling view
+  `kalio-contoare/utilitati` shows monthly consumption, index and
+  invoice/payment graphs (actual amounts only; no estimates); see
+  [`docs/monthly-history.md`](docs/monthly-history.md).
 - **Notifications** — the index submitter gets a generic ntfy reminder posted
   directly from HA over HTTPS; the company submitter uses Pushover on
   `kalioPhone` with operational detail. The ntfy topic stays in a gitignored

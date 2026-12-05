@@ -1,0 +1,185 @@
+# Monthly utility view — sanitized example only.
+#
+# The live dashboard is storage-mode and is written through the Lovelace API
+# (ha_config_set_dashboard), never by editing .storage. This file is an
+# import/reference example with placeholder entities.
+#
+# The live view is admin-only and has no address attributes: use template
+# sensors (state + unit only) in tiles and charts, not provider entities.
+
+title: "Utilities — monthly history (example)"
+views:
+  - title: "Utilități · evoluție lunară"
+    path: "utilitati"
+    icon: "mdi:chart-timeline-variant"
+    type: sections
+    max_columns: 4
+    sections:
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Sumar"
+            icon: "mdi:sigma"
+          - type: markdown
+            content: |
+              ### Sold curent
+
+              **Total de plată acum:** **{{ states('sensor.total_to_pay') | float(0) | round(2) }} RON**
+
+              | Contor | Sold |
+              |---|---:|
+              | Meter A | {{ states('sensor.meter_a_balance') | float(0) | round(2) }} RON |
+              | Gas A | {{ states('sensor.gas_a_balance') | float(0) | round(2) }} RON |
+              | Întreținere | {{ states('sensor.maintenance_balance') | float(0) | round(2) }} RON |
+
+              *Doar sume reale: facturi și plăți. Unde lipsește istoricul, graficul are gol; nu estimăm.*
+            entity_id:
+              - sensor.total_to_pay
+              - sensor.meter_a_balance
+              - sensor.gas_a_balance
+              - sensor.maintenance_balance
+            grid_options:
+              columns: full
+          - type: tile
+            entity: sensor.total_to_pay
+            name: "Total de plată acum"
+            icon: "mdi:cash-multiple"
+            grid_options:
+              columns: 6
+              rows: 1
+          - type: tile
+            entity: sensor.gas_a_invoice
+            name: "Ultima factură gaz"
+            icon: "mdi:receipt-text"
+            grid_options:
+              columns: 6
+              rows: 1
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Consum lunar"
+            icon: "mdi:chart-bar"
+          - type: statistics-graph
+            title: "Electricitate · consum lunar (kWh)"
+            entities:
+              - entity: sensor.meter_a_index
+                name: "Meter A"
+            days_to_show: 400
+            period: month
+            chart_type: bar
+            stat_types: [change]
+            grid_options:
+              columns: full
+              rows: 4
+          - type: statistics-graph
+            title: "Gaz · consum facturat (kWh)"
+            entities:
+              - entity: sensor.gas_a_billed_kwh
+                name: "Gas A"
+            days_to_show: 1200
+            period: month
+            chart_type: bar
+            stat_types: [mean]
+            grid_options:
+              columns: full
+              rows: 4
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Index lunar"
+            icon: "mdi:chart-line"
+          - type: statistics-graph
+            title: "Meter A · index (kWh)"
+            entities:
+              - entity: sensor.meter_a_index
+            days_to_show: 400
+            period: month
+            chart_type: line
+            stat_types: [state]
+            grid_options:
+              columns: full
+              rows: 4
+          - type: statistics-graph
+            title: "Gas A · index (m³)"
+            entities:
+              - entity: sensor.gas_a_index
+            days_to_show: 1200
+            period: month
+            chart_type: line
+            stat_types: [state]
+            grid_options:
+              columns: full
+              rows: 4
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Facturat și plătit"
+            icon: "mdi:cash-clock"
+          # Historical-only invoice series with no reliable live invoice date:
+          # an external statistic id is used directly by the card.
+          - type: statistics-graph
+            title: "Electricitate A · facturat lunar (RON)"
+            entities:
+              - "meter_invoice:meter_a"
+            days_to_show: 700
+            period: month
+            chart_type: bar
+            stat_types: [mean]
+            grid_options:
+              columns: full
+              rows: 4
+          - type: statistics-graph
+            title: "Gaz · facturat lunar (RON)"
+            entities:
+              - entity: sensor.gas_a_invoice
+                name: "Gas A"
+            days_to_show: 1200
+            period: month
+            chart_type: bar
+            stat_types: [mean]
+            grid_options:
+              columns: full
+              rows: 4
+          - type: statistics-graph
+            title: "Întreținere · plătit lunar (RON)"
+            entities:
+              - entity: sensor.water_a_paid
+                name: "Întreținere"
+            days_to_show: 400
+            period: month
+            chart_type: bar
+            stat_types: [mean]
+            grid_options:
+              columns: full
+              rows: 4
+          - type: markdown
+            content: |
+              **Electricitate** · doar ultima factură; fără arhivă lunară.
+              **Apă fără furnizor** · fără factură în HA; categoria de bani este goală, nu estimată.
+            grid_options:
+              columns: full
+
+      - type: grid
+        cards:
+          - type: heading
+            heading: "Sursă și acoperire"
+            icon: "mdi:table"
+          - type: markdown
+            content: |
+              | Contor | Index | Consum | Bani | Istoric |
+              |---|---|---|---|---|
+              | Meter A | raportat | diferență index | ultima factură | perioadele raportate |
+              | Gas A | citit (m³) | facturat (kWh) | facturat | citiri + facturi |
+              | Apă A | sursă externă | diferență index | plăți întreținere | plăți |
+              | Apă B | raportat | diferență index | — | perioadele raportate |
+
+              - Consumul lunar este diferența de index (`change`), nu media.
+              - Prima lună din fiecare serie este baseline (`change = 0`).
+              - Gazul folosește kWh facturat; indexul este în m³.
+              - Întreținerea este separată de factura de apă.
+              - Unde lipsește istoricul, graficul are gol; nu estimăm.
+            grid_options:
+              columns: full

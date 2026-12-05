@@ -1,0 +1,82 @@
+# Monthly utility history — example only.
+#
+# The live deployment creates these as config-flow Template Helpers. This YAML
+# is an import/reference example: it shows the shape and the state classes, not
+# the real entity ids. Never commit live meter names, provider ids, contract
+# data or invoice values.
+#
+# Chart rules:
+#   index helper      -> state_class: total_increasing
+#                        statistics-graph line:  stat_types: [state]
+#                        statistics-graph bars:  stat_types: [change]
+#   invoice / paid    -> state_class: measurement
+#                        statistics-graph bars:  stat_types: [mean]
+#   gas billed kWh    -> state_class: measurement
+#                        statistics-graph bars:  stat_types: [mean]
+#
+# Backfill with recorder/import_statistics: index rows use state + a monotonic
+# sum; invoice/payment rows use mean. A historical-only invoice series with no
+# reliable live invoice date can be imported as an external statistic instead,
+# e.g. statistic_id "meter_invoice:meter_a" with source "meter_invoice"; the
+# statistics-graph card accepts that id directly. See docs/monthly-history.md.
+
+template:
+  - sensor:
+      # Electricity / water index. `state` is the index; `change` is the
+      # consumption between two months.
+      - name: "meter-a index"
+        unique_id: meter_a_index
+        state: >-
+          {{ state_attr('sensor.submission_meter_a', 'index') | float(0) }}
+        availability: >-
+          {{ state_attr('sensor.submission_meter_a', 'index') is not none }}
+        unit_of_measurement: "kWh"
+        state_class: total_increasing
+
+      # Actual invoice amount. Only available in the invoice month so the
+      # monthly mean is that invoice, not a carried-over value.
+      - name: "meter-a invoice"
+        unique_id: meter_a_invoice
+        state: >-
+          {% set f = state_attr('sensor.provider_a_invoice_archive', 'ultima_factura') %}
+          {{ f.total | float(0) if f and f.invoiced_at and f.invoiced_at[:7] == now().strftime('%Y-%m') else 0 }}
+        availability: >-
+          {% set f = state_attr('sensor.provider_a_invoice_archive', 'ultima_factura') or {} %}
+          {{ f.get('invoiced_at', '')[:7] == now().strftime('%Y-%m') }}
+        unit_of_measurement: "RON"
+        state_class: measurement
+
+      # Gas index is in m3. Do not use its `change` as the billed consumption:
+      # readings may include estimates and regularisations.
+      - name: "gas-a index"
+        unique_id: gas_a_index
+        state: >-
+          {{ state_attr('sensor.submission_gas_a', 'index') | float(0) }}
+        availability: >-
+          {{ state_attr('sensor.submission_gas_a', 'index') is not none }}
+        unit_of_measurement: "m³"
+        state_class: total_increasing
+
+      # Billed gas consumption in kWh, from the provider invoice. This is the
+      # consumption series used by the gas chart.
+      - name: "gas-a billed kwh"
+        unique_id: gas_a_billed_kwh
+        state: >-
+          {% set f = state_attr('sensor.provider_a_gas_invoices', 'ultima_factura') %}
+          {{ f.energy_consumption | float(0) if f and f.invoiced_at and f.invoiced_at[:7] == now().strftime('%Y-%m') else 0 }}
+        availability: >-
+          {% set f = state_attr('sensor.provider_a_gas_invoices', 'ultima_factura') or {} %}
+          {{ f.get('invoiced_at', '')[:7] == now().strftime('%Y-%m') and (f.get('energy_consumption') | float(0)) != 0 }}
+        unit_of_measurement: "kWh"
+        state_class: measurement
+
+      # Maintenance payment. Keep this separate from the water invoice.
+      - name: "water-a paid"
+        unique_id: water_a_paid
+        state: >-
+          {% set p = state_attr('sensor.provider_a_payments', 'ultimele_12_plati') or [] %}
+          {{ p[0].valoare | float(0) if p else 0 }}
+        availability: >-
+          {{ (state_attr('sensor.provider_a_payments', 'ultimele_12_plati') or []) | count > 0 }}
+        unit_of_measurement: "RON"
+        state_class: measurement

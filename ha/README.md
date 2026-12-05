@@ -326,6 +326,45 @@ The live deployment also has a private `script.publish_meter_discovery` with the
 real entity IDs; it is intentionally not part of this public package. The
 dashboard's **Republică discovery** button calls that script.
 
+### 9.1 Monthly utility history
+
+The admin dashboard also has the view `kalio-contoare/utilitati` — **Utilități ·
+evoluție lunară** — with consumption by utility, index per meter, actual gas
+invoices and maintenance payments, and current balances. It is admin-only and
+uses native `statistics-graph` cards; no custom card.
+
+The data comes from numeric Template Helpers:
+
+- `sensor.meter_<meter>_index` — `total_increasing`; `state` is the index and
+  `change` is the consumption. The first month is a baseline (`change = 0`).
+- `sensor.meter_<meter>_invoice` / `_paid` — `measurement`; `mean` is the
+  invoice/payment.
+- `sensor.meter_<meter>_billed_kwh` — gas invoice consumption.
+
+History is backfilled with the recorder statistics import; ongoing months are
+recorded natively. The view plots only actual invoices/payments: missing
+provider history is a gap, not an estimate. Gas index is in m³, gas billed
+consumption is kWh; maintenance is a separate **Întreținere** category. The
+current e-bloc water value is kept in an editable `input_number` for the
+summary; monthly water history awaits a numeric export (the HTML bars contain
+only pixel heights). The live gas meter has a private three-year provider
+history (Dec 2023–Nov 2026); the
+values are not in this repository. Electricity A also has a provider export:
+readings in kWh (Jun 2025–Nov 2026) and invoices in RON (Jul 2025–Nov 2026). Its
+historical invoice series is an external statistic (`meter_invoice:<meter>`)
+because the integration exposes no invoice date; the current last invoice is a
+tile. Electricity B has no invoice archive.
+
+The external water meter uses a silent monthly snapshot from its source index;
+the pattern is [`water_external_snapshot.example.yaml`](water_external_snapshot.example.yaml).
+It never proposes or sends to the company.
+
+See [`docs/monthly-history.md`](../docs/monthly-history.md) for the data model,
+backfill rules and limits. Sanitized examples:
+[`meter_history.example.yaml`](meter_history.example.yaml),
+[`dashboard-utilitati.example.yaml`](dashboard-utilitati.example.yaml) and
+[`water_external_snapshot.example.yaml`](water_external_snapshot.example.yaml).
+
 ## 10. Recovery and testing
 
 There is no `script.publish_meter_discovery` in this package. The live
@@ -355,3 +394,5 @@ mapping is known. Never send a placeholder message to a real provider.
 - A live deployment/migration of the retained schema-2 config and the private mapping.
 - Unattended submission without an explicit approve command and the gate.
 - Offsite backup, bridge provisioning, or Flespi token rotation.
+- Estimated utility costs. Monthly history plots actual invoices/payments only;
+  missing provider history is a gap.

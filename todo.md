@@ -46,6 +46,13 @@ Legend: **P0** = blocker, **P1** = needed before calling the system mature,
 - [x] Global `input_boolean.publicare_companie` is off (suppressed).
 - [x] `sensor.meters_config` is live with the real private config.
 - [x] The `Raport consum` dashboard view exists.
+- [x] Admin-only `kalio-contoare/utilitati` view with monthly consumption,
+      index, gas invoice/billed kWh and maintenance payment graphs.
+- [x] Gas index/invoice history backfilled from the provider export (private
+      values stay in HA, not in Git).
+- [x] Electricity A provider readings/invoices backfilled (Jun/Jul 2025–Nov
+      2026; invoices converted from bani to RON).
+- [x] External water snapshot automation (silent, previous-month period).
 - [x] Admin notifications call `script.notify_admin` (Pushover to `kalioPhone`);
       mother/index-submitter reminders call `script.notify_index_submitter`
       (generic ntfy). ntfy is no longer used for admin messages.
@@ -147,7 +154,10 @@ Legend: **P0** = blocker, **P1** = needed before calling the system mature,
 - [ ] Set `baseline.period` for the live monthly meters and re-check the current period.
 - [ ] Add a first reminder at window open, not only the daily 10:00 run.
 - [ ] Add scheduled retention enforcement.
-- [ ] Commit importable dashboard/helper/discovery artifacts.
+- [x] Commit sanitized monthly-history dashboard/helper examples
+      (`ha/*.example.yaml`, `docs/monthly-history.md`).
+- [ ] Backfill e-bloc water monthly amounts (need month + lei or the page JSON;
+      the HTML bars are only pixel heights).
 - [ ] Decide whether `notifications.channels`, `forwarding.hold_minutes` and
       `source.entity_id` stay; source adapter is not built yet.
 - [ ] Make house migration interactive rather than silently assigning a fallback.

@@ -315,6 +315,40 @@ tested restore exists.
 - There is no `script.publish_meter_discovery` in this package; the JSON files
   are the recovery source.
 
+### Monthly utility graphs are empty or show the wrong month
+
+- The view uses Template Helpers, not the provider entities:
+  - index helpers must be `state_class: total_increasing`;
+  - invoice/payment helpers must be `state_class: measurement`.
+- Card stat types:
+  - index line: `state`;
+  - consumption: `change` on the index helper; gas billed kWh uses `mean`;
+  - invoices/payments: `mean`.
+- The first month is a baseline (`change = 0`). A reading drop (estimate
+  correction) shows `change = 0`; the index line still shows the drop. Gas
+  consumption intentionally uses the invoice kWh, not the m³ index delta.
+- A gas invoice-month sensor is available only in the invoice month; there is
+  no bar until the invoice arrives.
+- A water meter with an external source uses the silent snapshot on the 1st/2nd;
+  its first full consumption month starts with the second snapshot.
+- A water meter without a provider invoice has an empty money category by
+  design; do not add an estimate.
+- Electricity A invoices are a historical external statistic
+  (`meter_invoice:<meter>`), because the integration has no invoice date. The
+  provider export may be in **bani**; divide by 100 to RON. Its index readings
+  use the latest reading per month; missing months are gaps, not zero, and the
+  next bar spans the gap.
+- The e-bloc HTML bar chart contains only pixel heights, not amounts; do not
+  convert heights to lei. Import only a numeric month + lei export (or the JSON
+  behind the page). The current water value may live in an editable
+  `input_number` for the summary, but it must not be plotted as a monthly
+  history.
+- To rebuild a series, clear its statistics and import the monthly rows again:
+  index rows use `state` plus a monotonic `sum`; invoice/payment rows use
+  `mean`. RON has no `unit_class`; kWh uses `unit_class: energy`; include
+  `mean_type` where accepted. See
+  [`docs/monthly-history.md`](monthly-history.md).
+
 ### Reminder missing for an external meter
 
 - Expected: `reading_mode: external` meters are skipped by the manual reminder

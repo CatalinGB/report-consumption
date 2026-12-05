@@ -77,6 +77,10 @@ din nou fără să confirmi.
 - **Administrare** — consola company submitterului: case, contoare, ferestre,
   praguri, istoric, poze.
 - **Energy Insights** — graficele și calibrarea contorului smart.
+- **Utilități · evoluție lunară** — consum, index și bani pe lună. Doar
+  facturi/plăți reale; întreținerea este separată; unde furnizorul nu expune
+  istoric, graficul are gol, nu o valoare estimată. Cardul **Sursă și acoperire**
+  arată ce istoric există pentru fiecare contor.
 
 ## 6. Notificări
 
@@ -151,6 +155,9 @@ din nou fără să confirmi.
   token.
 - Tokenurile stau doar în `localStorage`/`sessionStorage` și în fișierele
   private; nu apar în dashboard, MQTT sau notificări.
+- Dashboard-ul **Utilități · evoluție lunară** este admin-only; graficele
+  folosesc senzori care expun doar valoarea și unitatea, nu adrese sau date de
+  contract.
 
 ---
 
