@@ -1,0 +1,527 @@
+<!doctype html>
+<html lang="ro">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Prototype — ferestre închise</title>
+  <link rel="icon" href="icon-192.png">
+  <link rel="stylesheet" href="css/app.css">
+  <style>
+    .proto-note {
+      border: 1px dashed var(--accent);
+      background: rgba(245, 185, 66, 0.08);
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      font-size: 0.9rem;
+    }
+    .proto-note strong { color: var(--accent); }
+    .proto-shell { padding-bottom: 110px; }
+
+    .window-stack { display: grid; gap: 10px; margin-top: 14px; }
+    .window-group,
+    .window-card {
+      background: #10141a;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      overflow: hidden;
+    }
+    .window-group > summary,
+    .window-card > summary {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 13px 15px;
+      cursor: pointer;
+      list-style: none;
+      min-height: 54px;
+    }
+    .window-group > summary::-webkit-details-marker,
+    .window-card > summary::-webkit-details-marker { display: none; }
+    .window-group > summary:hover,
+    .window-card > summary:hover { background: rgba(255, 255, 255, 0.025); }
+    .window-group[open] > summary,
+    .window-card[open] > summary { border-bottom: 1px solid var(--line); }
+    .window-head {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+    .window-state {
+      font-weight: 750;
+      font-size: 0.9rem;
+    }
+    .window-state--closed { color: var(--muted); }
+    .window-state--open { color: var(--ok); }
+    .window-month { font-weight: 650; }
+    .window-count { color: var(--muted); font-size: 0.82rem; }
+    .chevron {
+      color: var(--muted);
+      font-size: 1rem;
+      line-height: 1;
+      transition: transform 0.15s ease;
+      flex: 0 0 auto;
+    }
+    details[open] > summary .chevron { transform: rotate(180deg); }
+    .window-body { padding: 4px 15px 12px; overflow-x: auto; }
+    .window-body .table { min-width: 620px; }
+
+    .archive-layout {
+      display: grid;
+      grid-template-columns: minmax(230px, 0.8fr) minmax(0, 1.6fr);
+      gap: 16px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    .archive-list { display: grid; gap: 8px; }
+    .archive-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      text-align: left;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--line);
+      background: #10141a;
+      color: var(--text);
+      cursor: pointer;
+    }
+    .archive-item:hover { background: var(--card-2); }
+    .archive-item[aria-pressed="true"] {
+      border-color: var(--accent);
+      background: rgba(245, 185, 66, 0.08);
+    }
+    .archive-item__main { display: grid; gap: 3px; }
+    .archive-item__state {
+      color: var(--muted);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .archive-item__month { font-weight: 700; }
+    .archive-detail {
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: #10141a;
+      min-height: 220px;
+      padding: 15px;
+    }
+    .archive-detail .table { min-width: 0; }
+    .archive-empty {
+      display: grid;
+      place-items: center;
+      min-height: 180px;
+      color: var(--muted);
+      text-align: center;
+      padding: 20px;
+    }
+
+    .window-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+      gap: 12px;
+      margin-top: 16px;
+      align-items: start;
+    }
+    .window-card > summary { align-items: flex-start; }
+    .window-card__head { display: grid; gap: 4px; min-width: 0; }
+    .window-card__state {
+      color: var(--muted);
+      font-size: 0.74rem;
+      font-weight: 750;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .window-card__month { font-weight: 750; }
+    .window-card__meta { color: var(--muted); font-size: 0.82rem; }
+    .window-card__body {
+      border-top: 1px solid var(--line);
+      padding: 10px 14px 13px;
+    }
+    .compact-row {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 8px 0;
+      border-top: 1px dashed var(--line);
+      font-size: 0.88rem;
+    }
+    .compact-row:first-child { border-top: 0; }
+    .compact-row__name { min-width: 0; }
+    .compact-row__name small { display: block; color: var(--muted); }
+    .compact-row__value { text-align: right; white-space: nowrap; }
+
+    .proto-current {
+      border-color: rgba(88, 214, 141, 0.35);
+    }
+    .proto-current .window-card__state { color: var(--ok); }
+
+    .proto-switcher {
+      position: fixed;
+      left: 50%;
+      bottom: max(16px, env(safe-area-inset-bottom));
+      transform: translateX(-50%);
+      z-index: 200;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: #0c0f14;
+      box-shadow: 0 12px 34px rgba(0, 0, 0, 0.55);
+      max-width: calc(100vw - 24px);
+    }
+    .proto-switcher button {
+      min-width: 38px;
+      min-height: 38px;
+      padding: 0 10px;
+      border-radius: 999px;
+    }
+    .proto-switcher__label {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-align: center;
+      min-width: 190px;
+      color: var(--text);
+    }
+    .proto-switcher__label small {
+      display: block;
+      color: var(--muted);
+      font-size: 0.68rem;
+      font-weight: 500;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+    }
+
+    @media (max-width: 760px) {
+      .archive-layout { grid-template-columns: 1fr; }
+      .proto-switcher__label { min-width: 150px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">Company submitter <span class="muted">· Administrare</span></div>
+    <div class="top-actions">
+      <span class="pill pill--on">Demo</span>
+      <a class="ghost" href="admin.html">Raportare</a>
+    </div>
+  </header>
+
+  <main class="wrap proto-shell">
+    <div class="proto-note">
+      <strong>Prototype UI</strong> · 3 variante pentru plierea lunilor cu fereastră
+      închisă în <strong>Istoric raportări</strong>. Presupunere: „closed window
+      entries” = lunile trecute din istoric. Datele sunt fictive. Varianta se
+      schimbă din bara de jos sau cu tastele ← →.
+    </div>
+    <div id="prototype"></div>
+  </main>
+
+  <div class="proto-switcher" role="group" aria-label="Variante prototype">
+    <button id="proto-prev" class="ghost" type="button" aria-label="Varianta anterioară">←</button>
+    <span id="proto-label" class="proto-switcher__label"></span>
+    <button id="proto-next" class="ghost" type="button" aria-label="Varianta următoare">→</button>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var VARIANTS = [
+        { id: "A", name: "Acordeon pe lună" },
+        { id: "B", name: "Arhivă + panou" },
+        { id: "C", name: "Carduri de lună" }
+      ];
+
+      var PERIODS = [
+        {
+          period: "2026-12",
+          open: true,
+          rows: [
+            { house: "House A", meter: "Electricitate A", index: 1284, unit: "kWh", range: "ok", at: "2026-12-02T10:12:00", status: "accepted", photo: false },
+            { house: "House A", meter: "Gaz A", index: 1244, unit: "m³", range: "ok", at: "2026-12-02T10:16:00", status: "forwarded", photo: true },
+            { house: "House B", meter: "Electricitate B", index: 884, unit: "kWh", range: "warn", at: "2026-12-02T10:21:00", status: "proposed", photo: false }
+          ]
+        },
+        {
+          period: "2026-11",
+          open: false,
+          rows: [
+            { house: "House A", meter: "Electricitate A", index: 1200, unit: "kWh", range: "ok", at: "2026-11-02T09:43:00", status: "accepted", photo: false },
+            { house: "House A", meter: "Gaz A", index: 1210, unit: "m³", range: "ok", at: "2026-11-02T09:46:00", status: "accepted", photo: false },
+            { house: "House B", meter: "Electricitate B", index: 846, unit: "kWh", range: "ok", at: "2026-11-02T09:52:00", status: "accepted", photo: true },
+            { house: "House A", meter: "Apă A", index: 88.4, unit: "m³", range: "unknown", at: "2026-11-02T09:58:00", status: "silent", photo: false }
+          ]
+        },
+        {
+          period: "2026-10",
+          open: false,
+          rows: [
+            { house: "House A", meter: "Electricitate A", index: 1120, unit: "kWh", range: "ok", at: "2026-10-02T11:05:00", status: "accepted", photo: false },
+            { house: "House A", meter: "Gaz A", index: 1190, unit: "m³", range: "warn", at: "2026-10-02T11:08:00", status: "accepted", photo: true },
+            { house: "House B", meter: "Electricitate B", index: 808, unit: "kWh", range: "ok", at: "2026-10-02T11:12:00", status: "suppressed", photo: false }
+          ]
+        },
+        {
+          period: "2026-09",
+          open: false,
+          rows: [
+            { house: "House A", meter: "Electricitate A", index: 1040, unit: "kWh", range: "ok", at: "2026-09-02T10:31:00", status: "accepted", photo: false },
+            { house: "House A", meter: "Gaz A", index: 1120, unit: "m³", range: "ok", at: "2026-09-02T10:35:00", status: "accepted", photo: false },
+            { house: "House B", meter: "Electricitate B", index: 770, unit: "kWh", range: "ok", at: "2026-09-02T10:38:00", status: "accepted", photo: false }
+          ]
+        },
+        {
+          period: "2026-08",
+          open: false,
+          rows: [
+            { house: "House A", meter: "Electricitate A", index: 960, unit: "kWh", range: "ok", at: "2026-08-02T12:02:00", status: "accepted", photo: false },
+            { house: "House A", meter: "Gaz A", index: 1090, unit: "m³", range: "unknown", at: "2026-08-02T12:04:00", status: "accepted", photo: false }
+          ]
+        }
+      ];
+
+      var app = document.getElementById("prototype");
+      var label = document.getElementById("proto-label");
+      var current = variantFromUrl();
+
+      function variantFromUrl() {
+        var found = /[?&]variant=([ABC])/.exec(window.location.search);
+        return found ? found[1] : "A";
+      }
+
+      function variantName(id) {
+        for (var i = 0; i < VARIANTS.length; i += 1) {
+          if (VARIANTS[i].id === id) return VARIANTS[i].name;
+        }
+        return "";
+      }
+
+      function esc(value) {
+        return String(value === null || value === undefined ? "" : value)
+          .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+      }
+
+      function monthLabel(period) {
+        var parts = period.split("-");
+        var names = ["ianuarie", "februarie", "martie", "aprilie", "mai", "iunie",
+          "iulie", "august", "septembrie", "octombrie", "noiembrie", "decembrie"];
+        return names[Number(parts[1]) - 1] + " " + parts[0];
+      }
+
+      function dayLabel(iso) {
+        var d = new Date(iso);
+        return String(d.getDate()).padStart(2, "0") + "." +
+          String(d.getMonth() + 1).padStart(2, "0") + "." + d.getFullYear() +
+          " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
+      }
+
+      function fmt(index) {
+        return Number(index).toLocaleString("ro-RO", { maximumFractionDigits: 3 });
+      }
+
+      function statusBadge(status) {
+        var cls = "badge";
+        if (status === "accepted" || status === "forwarded") cls += " badge--ok";
+        else if (status === "warn" || status === "proposed" || status === "suppressed") cls += " badge--warn";
+        else if (status === "silent") cls += " badge--muted";
+        return '<span class="' + cls + '">' + esc(status) + '</span>';
+      }
+
+      function rowCells(row) {
+        return [
+          '<td>' + esc(row.meter) + '<br><small class="muted">' + esc(row.house) + '</small></td>',
+          '<td><strong>' + esc(fmt(row.index)) + '</strong> ' + esc(row.unit) + '</td>',
+          '<td><span class="badge badge--muted">' + esc(row.range) + '</span></td>',
+          '<td class="mono">' + esc(dayLabel(row.at)) + '</td>',
+          '<td>' + statusBadge(row.status) + '</td>',
+          '<td>' + (row.photo ? '<button class="ghost" type="button" disabled>Vezi</button>' : '—') + '</td>'
+        ].join("");
+      }
+
+      function table(rows) {
+        return '<table class="table"><thead><tr>' +
+          '<th>Contor</th><th>Index</th><th>Interval</th><th>Trimis</th><th>Stare</th><th>Foto</th>' +
+          '</tr></thead><tbody>' +
+          rows.map(function (row) { return '<tr>' + rowCells(row) + '</tr>'; }).join("") +
+          '</tbody></table>';
+      }
+
+      function compactTable(rows) {
+        return '<table class="table"><thead><tr>' +
+          '<th>Contor</th><th>Index</th><th>Trimis</th><th>Stare</th>' +
+          '</tr></thead><tbody>' +
+          rows.map(function (row) {
+            return '<tr><td>' + esc(row.meter) +
+              '<br><small class="muted">' + esc(row.house) + '</small></td>' +
+              '<td><strong>' + esc(fmt(row.index)) + '</strong> ' + esc(row.unit) + '</td>' +
+              '<td class="mono">' + esc(dayLabel(row.at)) + '</td>' +
+              '<td>' + statusBadge(row.status) + '</td></tr>';
+          }).join('') +
+          '</tbody></table>';
+      }
+
+      function compactRows(rows) {
+        return rows.map(function (row) {
+          return '<div class="compact-row">' +
+            '<div class="compact-row__name">' + esc(row.meter) +
+            '<small>' + esc(row.house) + ' · ' + esc(dayLabel(row.at)) + '</small></div>' +
+            '<div class="compact-row__value"><strong>' + esc(fmt(row.index)) + '</strong> ' +
+            esc(row.unit) + '<br>' + statusBadge(row.status) + '</div>' +
+            '</div>';
+        }).join("");
+      }
+
+      function sectionHead(title, hint) {
+        return '<div class="row row--between"><div><h1>' + esc(title) + '</h1>' +
+          '<p class="muted">' + esc(hint) + '</p></div>' +
+          '<button class="ghost" type="button" disabled>Reîncarcă</button></div>';
+      }
+
+      function variantA() {
+        return '<section class="card">' +
+          sectionHead("Istoric raportări", "Lunile cu fereastra închisă sunt pliate; apasă pe o lună pentru detalii.") +
+          '<div class="window-stack">' +
+          PERIODS.map(function (period) {
+            return '<details class="window-group" data-period="' + esc(period.period) + '"' + (period.open ? " open" : "") + '>' +
+              '<summary>' +
+              '<span class="window-head">' +
+              '<span class="window-state ' + (period.open ? "window-state--open" : "window-state--closed") + '">' +
+              (period.open ? "Fereastră deschisă" : "Fereastră închisă") + '</span>' +
+              '<span class="window-month">' + esc(monthLabel(period.period)) + '</span>' +
+              '<span class="window-count">' + period.rows.length + ' raportări</span>' +
+              '</span>' +
+              '<span class="chevron" aria-hidden="true">⌄</span>' +
+              '</summary>' +
+              '<div class="window-body">' + table(period.rows) + '</div>' +
+              '</details>';
+          }).join("") +
+          '</div></section>';
+      }
+
+      function variantB() {
+        var activePeriod = PERIODS.filter(function (p) { return p.open; })[0] || PERIODS[0];
+        var closed = PERIODS.filter(function (p) { return !p.open; });
+        return '<section class="card proto-current">' +
+          sectionHead("Istoric raportări", "Fereastra curentă rămâne deschisă; arhiva se deschide într-un panou lateral.") +
+          '<div style="margin-top:14px"><span class="window-state window-state--open">Fereastră deschisă</span> ' +
+          '<span class="window-month">' + esc(monthLabel(activePeriod.period)) + '</span></div>' +
+          '<div class="window-body" style="padding-left:0;padding-right:0">' + table(activePeriod.rows) + '</div>' +
+          '</section>' +
+          '<section class="card" style="margin-top:16px">' +
+          '<h1>Arhivă ferestre închise</h1>' +
+          '<p class="muted">Alege o lună închisă pentru a o extinde în panoul din dreapta.</p>' +
+          '<div class="archive-layout">' +
+          '<div class="archive-list">' +
+          closed.map(function (period) {
+            return '<button class="archive-item" type="button" data-archive="' + esc(period.period) + '" aria-pressed="false">' +
+              '<span class="archive-item__main">' +
+              '<span class="archive-item__state">Fereastră închisă</span>' +
+              '<span class="archive-item__month">' + esc(monthLabel(period.period)) + '</span>' +
+              '<span class="window-count">' + period.rows.length + ' raportări</span>' +
+              '</span><span class="chevron" aria-hidden="true">›</span></button>';
+          }).join("") +
+          '</div>' +
+          '<div id="archive-detail" class="archive-detail"><div class="archive-empty">Alege o lună închisă pentru a o extinde aici.</div></div>' +
+          '</div></section>';
+      }
+
+      function variantC() {
+        var currentPeriod = PERIODS.filter(function (p) { return p.open; })[0] || PERIODS[0];
+        var closed = PERIODS.filter(function (p) { return !p.open; });
+        return '<section class="card proto-current">' +
+          sectionHead("Istoric raportări", "O lună = un card. Ferestrele închise sunt carduri pliate.") +
+          '<div class="window-card" style="margin-top:14px">' +
+          '<div style="padding:14px 15px 4px"><span class="window-state window-state--open">Fereastră deschisă</span> ' +
+          '<span class="window-month">' + esc(monthLabel(currentPeriod.period)) + '</span></div>' +
+          '<div class="window-card__body" style="border-top:0">' + compactRows(currentPeriod.rows) + '</div>' +
+          '</div></section>' +
+          '<section class="card" style="margin-top:16px">' +
+          '<h1>Ferestre închise</h1>' +
+          '<p class="muted">Apasă pe un card pentru a vedea raportările lunii.</p>' +
+          '<div class="window-grid">' +
+          closed.map(function (period) {
+            return '<details class="window-card">' +
+              '<summary><span class="window-card__head">' +
+              '<span class="window-card__state">Fereastră închisă</span>' +
+              '<span class="window-card__month">' + esc(monthLabel(period.period)) + '</span>' +
+              '<span class="window-card__meta">' + period.rows.length + ' raportări</span>' +
+              '</span><span class="chevron" aria-hidden="true">⌄</span></summary>' +
+              '<div class="window-card__body">' + compactRows(period.rows) + '</div>' +
+              '</details>';
+          }).join("") +
+          '</div></section>';
+      }
+
+      function bindVariantB() {
+        var detail = document.getElementById("archive-detail");
+        var buttons = Array.prototype.slice.call(document.querySelectorAll("[data-archive]"));
+        if (!detail || !buttons.length) return;
+
+        function show(periodKey) {
+          var period = PERIODS.filter(function (p) { return p.period === periodKey; })[0];
+          if (!period) return;
+          buttons.forEach(function (button) {
+            button.setAttribute("aria-pressed", button.getAttribute("data-archive") === periodKey ? "true" : "false");
+          });
+          detail.innerHTML = '<div class="row row--between" style="align-items:center">' +
+            '<div><span class="window-state window-state--closed">Fereastră închisă</span> ' +
+            '<strong>' + esc(monthLabel(period.period)) + '</strong></div>' +
+            '<span class="window-count">' + period.rows.length + ' raportări</span></div>' +
+            '<div style="margin-top:10px;overflow-x:auto">' + compactTable(period.rows) + '</div>';
+        }
+
+        buttons.forEach(function (button) {
+          button.addEventListener("click", function () {
+            show(button.getAttribute("data-archive"));
+          });
+        });
+      }
+
+      function render() {
+        if (current === "A") app.innerHTML = variantA();
+        else if (current === "B") { app.innerHTML = variantB(); bindVariantB(); }
+        else app.innerHTML = variantC();
+        label.innerHTML = current + ' · ' + esc(variantName(current)) +
+          '<small>← → schimbă varianta</small>';
+      }
+
+      function setVariant(next) {
+        current = next;
+        var url = new URL(window.location.href);
+        url.searchParams.set("variant", current);
+        window.history.replaceState(null, "", url.pathname + url.search + url.hash);
+        render();
+      }
+
+      function move(step) {
+        var index = VARIANTS.findIndex(function (variant) { return variant.id === current; });
+        index = (index + step + VARIANTS.length) % VARIANTS.length;
+        setVariant(VARIANTS[index].id);
+      }
+
+      document.getElementById("proto-prev").addEventListener("click", function () { move(-1); });
+      document.getElementById("proto-next").addEventListener("click", function () { move(1); });
+      document.addEventListener("keydown", function (event) {
+        var tag = (event.target && event.target.tagName || "").toLowerCase();
+        if (tag === "input" || tag === "textarea" || (event.target && event.target.isContentEditable)) return;
+        if (event.key === "ArrowLeft") { event.preventDefault(); move(-1); }
+        if (event.key === "ArrowRight") { event.preventDefault(); move(1); }
+      });
+
+      render();
+    }());
+  </script>
+</body>
+</html>
