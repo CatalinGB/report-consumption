@@ -24,6 +24,16 @@ assert.strictEqual(schema.houseName(config, config.meters[2]), "House B");
 
 const visible = schema.visibleMeters(config);
 assert.deepStrictEqual(visible.map((m) => m.id), ["electricity-b"]);
+assert.deepStrictEqual(schema.visibleMeters(config, "house-a"), [], "hidden houses stay hidden");
+assert.deepStrictEqual(schema.visibleMeters(config, "missing"), [], "unknown houses do not bypass visibility");
+
+const bothVisible = {
+  ...config,
+  houses: config.houses.map((house) => ({ ...house, visible: true })),
+  meters: config.meters.map((meter) => meter.id === "electricity-a" ? { ...meter, visible: true } : meter)
+};
+assert.deepStrictEqual(schema.visibleMeters(bothVisible, "house-a").map((m) => m.id), ["electricity-a"]);
+assert.deepStrictEqual(schema.visibleMeters(bothVisible, "house-b").map((m) => m.id), ["electricity-b"]);
 
 assert.strictEqual(schema.typicalForMonth(config.meters[1], "2026-01"), 50);
 assert.strictEqual(schema.typicalForMonth(config.meters[1], "2026-08"), 6);

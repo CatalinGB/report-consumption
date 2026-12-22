@@ -30,6 +30,8 @@
       setup_title: "Conectare",
       setup_hint: "Introdu datele primite de la administrator.",
       installation: "Instalație",
+      house: "Casă",
+      all_houses: "Toate casele",
       token: "Token MQTT",
       broker: "Broker",
       advanced: "Avansat",
@@ -135,6 +137,8 @@
       setup_title: "Connect",
       setup_hint: "Enter the details from your administrator.",
       installation: "Installation",
+      house: "House",
+      all_houses: "All houses",
       token: "MQTT token",
       broker: "Broker",
       advanced: "Advanced",
@@ -267,7 +271,10 @@
       // token is sent to the static host before this code runs and is rejected.
       token: hash.get("token") || "",
       installation: hash.get("installation") || search.get("installation") || "",
-      broker: hash.get("broker") || search.get("broker") || ""
+      broker: hash.get("broker") || search.get("broker") || "",
+      // House selection is an optional invite hint. It is stored locally and
+      // removed with the rest of the fragment before MQTT connects.
+      house: hash.get("house") || ""
     };
   };
 

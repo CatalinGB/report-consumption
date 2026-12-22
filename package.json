@@ -7,6 +7,7 @@
     "test": "node tests/anomaly.test.js && node tests/period.test.js && node tests/schema.test.js",
     "e2e": "node tests/e2e-browser.js",
     "e2e:multi": "node tests/e2e-multihouse.js",
+    "e2e:houses": "node tests/e2e-house-links.js",
     "e2e:periods": "node tests/e2e-periods.js",
     "backup": "node tools/export-mqtt.js",
     "healthcheck": "node tools/healthcheck-bridge.js",

@@ -8,8 +8,10 @@
   var token = params.token || localStorage.getItem("rc.reporter.token") || "";
   var installation = params.installation || localStorage.getItem("rc.installation") || RC.DEFAULTS.installation;
   var broker = params.broker || localStorage.getItem("rc.broker") || RC.DEFAULTS.broker;
+  var selectedHouse = params.house || localStorage.getItem("rc.reporter.house") || "";
 
-  if (params.token || params.installation || params.broker) {
+  if (params.house) localStorage.setItem("rc.reporter.house", params.house);
+  if (params.token || params.installation || params.broker || params.house) {
     if (params.token) localStorage.setItem("rc.reporter.token", params.token);
     if (params.installation) localStorage.setItem("rc.installation", params.installation);
     if (params.broker) localStorage.setItem("rc.broker", params.broker);
@@ -19,6 +21,8 @@
   var setup = RC.$("setup");
   var waiting = RC.$("waiting");
   var metersEl = RC.$("meters");
+  var housePicker = RC.$("house-picker");
+  var houseSelect = RC.$("house-select");
   var fatal = RC.$("fatal");
   var conn = RC.$("conn");
   var waitingDetail = RC.$("waiting-detail");
@@ -74,11 +78,21 @@
     location.reload();
   });
 
+  if (houseSelect) {
+    houseSelect.addEventListener("change", function () {
+      selectedHouse = houseSelect.value;
+      if (selectedHouse) localStorage.setItem("rc.reporter.house", selectedHouse);
+      else localStorage.removeItem("rc.reporter.house");
+      render();
+    });
+  }
+
   RC.$("reset").addEventListener("click", function () {
     if (!confirm("Resetezi conexiunea? Datele din coada locală rămân până la următoarea conectare.")) return;
     localStorage.removeItem("rc.reporter.token");
     localStorage.removeItem("rc.installation");
     localStorage.removeItem("rc.broker");
+    localStorage.removeItem("rc.reporter.house");
     location.reload();
   });
 
@@ -573,17 +587,49 @@
     ].join("");
   }
 
+  function selectableHouses() {
+    if (!config) return [];
+    var visible = RCSchema.visibleMeters(config);
+    var grouped = RCSchema.metersByHouse(config);
+    return RCSchema.houses(config).filter(function (house) {
+      return house.visible !== false && (grouped[house.id] || []).some(function (meter) {
+        return visible.indexOf(meter) >= 0;
+      });
+    });
+  }
+
+  function renderHousePicker() {
+    if (!housePicker || !houseSelect) return;
+    var houses = selectableHouses();
+    if (selectedHouse && !houses.some(function (house) { return house.id === selectedHouse; })) {
+      selectedHouse = "";
+      localStorage.removeItem("rc.reporter.house");
+    }
+    if (houses.length < 2) {
+      RC.show(housePicker, false);
+      return;
+    }
+    houseSelect.innerHTML = [
+      '<option value="">' + RC.escape(RC.t("all_houses")) + '</option>'
+    ].concat(houses.map(function (house) {
+      return '<option value="' + RC.escape(house.id) + '">' + RC.escape(house.name || house.id) + '</option>';
+    })).join("");
+    houseSelect.value = selectedHouse;
+    RC.show(housePicker, true);
+  }
+
   function render() {
     if (!config) return;
+    renderHousePicker();
     var active = document.activeElement;
     var activeCard = active && active.closest ? active.closest("[data-meter-id]") : null;
     var focusMeterId = activeCard ? activeCard.getAttribute("data-meter-id") : null;
     var focusStart = active && typeof active.selectionStart === "number" ? active.selectionStart : null;
     var focusEnd = active && typeof active.selectionEnd === "number" ? active.selectionEnd : null;
-    var visible = RCSchema.visibleMeters(config);
+    var visible = RCSchema.visibleMeters(config, selectedHouse);
     var grouped = RCSchema.metersByHouse(config);
     metersEl.innerHTML = RCSchema.houses(config).map(function (house) {
-      if (house.visible === false) return "";
+      if (house.visible === false || (selectedHouse && house.id !== selectedHouse)) return "";
       var meters = (grouped[house.id] || []).filter(function (meter) { return visible.indexOf(meter) >= 0; });
       if (!meters.length) return "";
       return [

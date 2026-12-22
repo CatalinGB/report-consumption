@@ -301,6 +301,12 @@ button.danger {
   margin: 4px 0 0;
 }
 
+.house-picker {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 18px;
+}
+
 .meters {
   display: grid;
   gap: 16px;

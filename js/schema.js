@@ -63,12 +63,14 @@
     return house ? (house.name || house.id) : "";
   }
 
-  function visibleMeters(config) {
+  function visibleMeters(config, houseId) {
     var meters = config && Array.isArray(config.meters) ? config.meters : [];
     return meters.filter(function (meter) {
       if (!meter || meter.visible === false) return false;
       var house = meterHouse(config, meter);
-      return !house || house.visible !== false;
+      if (!house) return !houseId ? true : false;
+      if (house.visible === false) return false;
+      return !houseId || house.id === houseId;
     });
   }
 

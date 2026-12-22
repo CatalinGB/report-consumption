@@ -19,7 +19,9 @@ truth; Home Assistant is never required at runtime.
     only status.
 - Browser tokens are origin-locked to `https://YOUR_GITHUB_USER.github.io`. The reporter
   invite is `index.html#installation=casa&token=<reporter-token>`; the page strips
-  it after saving to `localStorage`.
+  it after saving to `localStorage`. An optional house-specific invite can add
+  `&house=house-a` to the fragment; the reporter stores that selection locally,
+  strips the fragment before connecting, and still honors house visibility.
 
 ## Topics
 
